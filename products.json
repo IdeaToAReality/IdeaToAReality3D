@@ -43,7 +43,7 @@
     "id": "phone-stand",
     "name": "Phone Stand",
     "price": 8.4,
-    "stock": 3,
+    "stock": 5,
     "shape": "phone",
     "size": "",
     "material": "pla",

@@ -847,6 +847,7 @@ html.lock { overflow: hidden; }
 /* ---------- Shop configuration: edit these lists to change what customers can pick ---------- */
 const CONFIG = {
   paypalEmail: "Pamela.Burke22@gmail.com",
+  venmoUsername: "", /* your Venmo username without the @, for example "Jane-Doe". Leave empty to hide the Venmo option. */
   currencyCode: "USD",
   testMode: false, /* true = every product costs testPrice so you can test PayPal. Set to false to go live. */
   testPrice: 0.01, /* PayPal can't process a $0.00 payment, so 1 cent is the lowest test price */
@@ -1358,7 +1359,7 @@ async function emailSubmission(item) {
   if (item.kind === "support") {
     f["Type"] = "Support message"; f["Topic"] = item.topic; f["About"] = item.ref || "-"; f["Message"] = item.message;
   } else if (item.mode === "cart") {
-    f["Type"] = "Cart checkout started (confirm payment in PayPal)";
+    f["Type"] = "Cart checkout started (confirm payment in " + (item.method === "venmo" ? "Venmo" : "PayPal") + ")"; f["Payment method"] = item.method === "venmo" ? "Venmo" : "PayPal";
     f["Items"] = item.items; f["Subtotal"] = money(item.subtotal);
     if (item.discount > 0) f["Discount"] = "-" + money(item.discount);
     f["Shipping"] = CONFIG.shipping == null ? "Not set" : shipLabel();
@@ -1703,10 +1704,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#admin
 Store.init().then(() => { if (!Store.db) $("#adminFab").hidden = true; });
 
 /* ---------- Cart and checkout ---------- */
-const PAYMENT_METHODS = [
-  { id: "paypal", name: "PayPal", note: "Pay with your PayPal account or a card." }
-];
-const Cart = { lines: [], step: "cart", payEmail: "", coupon: null, couponCode: "", couponMsg: null, lastSent: "",
+const paymentMethods = () => {
+  const m = [{ id: "paypal", name: "PayPal", note: "Pay with your PayPal account or a card." }];
+  if (CONFIG.venmoUsername && CONFIG.venmoUsername.trim()) m.push({ id: "venmo", name: "Venmo", note: "Opens Venmo with your total filled in." });
+  return m;
+};
+const Cart = { lines: [], step: "cart", method: "paypal", payEmail: "", coupon: null, couponCode: "", couponMsg: null, lastSent: "",
   ship: { name: "", phone: "", addr1: "", addr2: "", city: "", region: "", zip: "", country: "United States" } };
 const USED_KEY = "itar-coupons-used-v1";
 const usedKey = (code, email) => String(code).toUpperCase() + "|" + email.trim().toLowerCase();
@@ -1725,7 +1728,7 @@ function applyCoupon(raw) {
   const code = raw.trim().toUpperCase();
   const say = (text, ok) => { Cart.couponMsg = { text, ok: !!ok }; Cart.coupon = ok ? Cart.coupon : null; renderCart(); };
   if (!code) return say("Enter a code.");
-  if (!EMAIL_RE.test(Cart.payEmail)) return say("Enter your PayPal email above first. Each code works once per email.");
+  if (!EMAIL_RE.test(Cart.payEmail)) return say("Enter your email above first. Each code works once per email.");
   const c = CONFIG.coupons.find(x => String(x.code).toUpperCase() === code);
   if (!c || (c.expires && new Date(c.expires + "T23:59:59") < new Date())) return say("That code isn't valid.");
   if (couponUsed(c.code, Cart.payEmail)) return say("This email has already used that code.");
@@ -1777,6 +1780,13 @@ function paypalUrl() {
   if (disc > 0) q.set("discount_amount_cart", disc.toFixed(2));
   return "https://www.paypal.com/cgi-bin/webscr?" + q.toString();
 }
+function venmoUrl() {
+  const total = Math.max(0.01, cartSubtotal() - cartDiscount() + (CONFIG.shipping != null && Number(CONFIG.shipping) > 0 ? Number(CONFIG.shipping) : 0));
+  const note = "Idea to a Reality order: " + Cart.lines.map(l => l.qty + " x " + by(CONFIG.products, l.pid).name).join(", ");
+  const q = new URLSearchParams({ txn: "pay", amount: total.toFixed(2), note: note.slice(0, 140) });
+  return "https://venmo.com/" + encodeURIComponent(CONFIG.venmoUsername.trim().replace(/^@/, "")) + "?" + q.toString();
+}
+const payUrl = () => Cart.method === "venmo" ? venmoUrl() : paypalUrl();
 function trow(label, value, big) {
   const r = el("div", "trow" + (big ? " big" : ""));
   r.append(el("span", "", label), el(big ? "strong" : "span", big ? "" : "mono", value));
@@ -1813,11 +1823,11 @@ function notifyCart() {
     return `${l.qty} x ${p.name} (${by(CONFIG.colors, l.color).name}, ${by(CONFIG.materials, p.material).name}) ${money(p.price * l.qty)}`;
   }).join("; ");
   const shipTo = !CONFIG.collectShipping ? "" : [t("addr1"), t("addr2"), [t("city"), [t("region"), t("zip")].filter(Boolean).join(" ")].filter(Boolean).join(", "), t("country")].filter(Boolean).join(", ");
-  const sig = [items, Cart.payEmail, shipTo, t("phone"), t("name")].join("|");
+  const sig = [items, Cart.method, Cart.payEmail, shipTo, t("phone"), t("name")].join("|");
   if (sig === Cart.lastSent) return;
   Cart.lastSent = sig;
   saveSubmission({ id: newId(), kind: "order", mode: "cart", createdAt: new Date().toISOString(), items, subtotal: sub, discount: disc,
-    shipping: fee, total: sub - disc + fee, name: t("name") || Cart.payEmail.trim(), email: Cart.payEmail.trim(), phone: t("phone"), shipTo, qty: cartCount() });
+    shipping: fee, method: Cart.method, total: sub - disc + fee, name: t("name") || Cart.payEmail.trim(), email: Cart.payEmail.trim(), phone: t("phone"), shipTo, qty: cartCount() });
 }
 function renderCart() {
   const n = cartCount();
@@ -1855,18 +1865,22 @@ function renderCart() {
   });
   if (Cart.step === "pay") {
     body.append(el("p", "pay-title", "Payment method"));
-    PAYMENT_METHODS.forEach(m => {
+    const methods = paymentMethods();
+    if (!methods.some(m => m.id === Cart.method)) Cart.method = "paypal";
+    methods.forEach(m => {
       const lab = el("label", "pay-opt"), inp = document.createElement("input");
-      inp.type = "radio"; inp.name = "pay"; inp.checked = true; inp.value = m.id;
+      inp.type = "radio"; inp.name = "pay"; inp.checked = Cart.method === m.id; inp.value = m.id;
+      inp.addEventListener("change", () => { Cart.method = m.id; renderCart(); });
       const t = el("div"); t.append(el("b", "", m.name), el("small", "", m.note));
       lab.append(inp, t); body.append(lab);
     });
     const wrap = el("div"); wrap.style.marginTop = "16px";
-    const lab = el("label", "lbl", "Your PayPal email"); lab.htmlFor = "payEmail";
+    const isV = Cart.method === "venmo", mName = isV ? "Venmo" : "PayPal";
+    const lab = el("label", "lbl", isV ? "Your email" : "Your PayPal email"); lab.htmlFor = "payEmail";
     const inp = el("input", "input"); inp.id = "payEmail"; inp.type = "email"; inp.autocomplete = "email";
     inp.placeholder = "you@example.com"; inp.value = Cart.payEmail;
-    inp.addEventListener("input", () => { Cart.payEmail = inp.value.trim(); if (payLink) payLink.href = paypalUrl(); });
-    wrap.append(lab, inp, el("p", "hint", "Enter the email for the PayPal account you'll pay from. The payment goes to Idea to a Reality."));
+    inp.addEventListener("input", () => { Cart.payEmail = inp.value.trim(); if (payLink) payLink.href = payUrl(); });
+    wrap.append(lab, inp, el("p", "hint", isV ? "We use this to send your order updates and apply coupon codes." : "Enter the email for the PayPal account you'll pay from. The payment goes to Idea to a Reality."));
     body.append(wrap);
     if (CONFIG.collectShipping) body.append(shipBlock());
     const cp = el("div", "coupon"), cl = el("label", "lbl", "Coupon code"); cl.htmlFor = "couponCode";
@@ -1899,12 +1913,13 @@ function renderCart() {
     foot.append(go);
     if (ship == null) foot.append(el("p", "cart-note", "Shipping prices aren't set yet. We'll confirm yours with you after you pay."));
   } else {
-    const pay = el("a", "btn btn-primary btn-lg btn-block", "Pay with PayPal");
-    pay.href = paypalUrl(); pay.target = "_blank"; pay.rel = "noopener noreferrer"; payLink = pay;
-    const payErr = el("p", "field-err", "Enter your PayPal email before paying."); payErr.hidden = true;
+    const mName2 = Cart.method === "venmo" ? "Venmo" : "PayPal";
+    const pay = el("a", "btn btn-primary btn-lg btn-block", "Pay with " + mName2);
+    pay.href = payUrl(); pay.target = "_blank"; pay.rel = "noopener noreferrer"; payLink = pay;
+    const payErr = el("p", "field-err", "Enter your email before paying."); payErr.hidden = true;
     pay.addEventListener("click", e => {
       const ok = EMAIL_RE.test(Cart.payEmail);
-      payErr.textContent = "Enter your PayPal email before paying.";
+      payErr.textContent = "Enter your " + (Cart.method === "venmo" ? "" : "PayPal ") + "email before paying.";
       payErr.hidden = ok; if (!ok) { e.preventDefault(); const f = $("#payEmail"); if (f) f.focus(); return; }
       const miss = CONFIG.collectShipping ? SHIP_REQUIRED.find(k => !Cart.ship[k].trim()) : null;
       if (miss) {
@@ -1925,7 +1940,7 @@ function renderCart() {
     const back = el("button", "btn btn-ghost btn-block", "Back to cart");
     back.type = "button"; back.addEventListener("click", () => { Cart.step = "cart"; renderCart(); });
     foot.append(pay, payErr, back,
-      el("p", "cart-note", "PayPal opens in a new tab. " + (ship == null ? "Shipping isn't included yet, so we'll confirm it with you after you pay. " : "") + "When you're done, come back here and clear your cart."));
+      el("p", "cart-note", mName2 + " opens in a new tab. " + (Cart.method === "venmo" ? "Don't change the amount or the note in Venmo. " : "") + (ship == null ? "Shipping isn't included yet, so we'll confirm it with you after you pay. " : "") + "When you're done, come back here and clear your cart."));
     const clr = el("button", "link-btn", "I've paid, clear my cart");
     clr.type = "button"; clr.style.alignSelf = "flex-start";
     clr.addEventListener("click", () => { Cart.lines = []; Cart.step = "cart"; saveCart(); renderCart(); });

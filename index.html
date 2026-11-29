@@ -848,7 +848,6 @@ html.lock { overflow: hidden; }
 const CONFIG = {
   paypalEmail: "Pamela.Burke22@gmail.com",
   cashAppTag: "", /* your Cash App $cashtag without the $, for example "JaneDoe". Leave empty to hide the Cash App option. */
-  venmoUsername: "", /* your Venmo username without the @, for example "Jane-Doe". Leave empty to hide the Venmo option. */
   currencyCode: "USD",
   testMode: false, /* true = every product costs testPrice so you can test PayPal. Set to false to go live. */
   testPrice: 0.01, /* PayPal can't process a $0.00 payment, so 1 cent is the lowest test price */
@@ -1707,7 +1706,6 @@ Store.init().then(() => { if (!Store.db) $("#adminFab").hidden = true; });
 /* ---------- Cart and checkout ---------- */
 const paymentMethods = () => {
   const m = [{ id: "paypal", name: "PayPal", note: "Pay with your PayPal account or a card." }];
-  if (CONFIG.venmoUsername && CONFIG.venmoUsername.trim()) m.push({ id: "venmo", name: "Venmo", note: "Opens Venmo with your total filled in." });
   if (CONFIG.cashAppTag && CONFIG.cashAppTag.trim()) m.push({ id: "cashapp", name: "Cash App", note: "Opens Cash App with your total filled in." });
   return m;
 };
@@ -1782,18 +1780,12 @@ function paypalUrl() {
   if (disc > 0) q.set("discount_amount_cart", disc.toFixed(2));
   return "https://www.paypal.com/cgi-bin/webscr?" + q.toString();
 }
-function venmoUrl() {
-  const total = Math.max(0.01, cartSubtotal() - cartDiscount() + (CONFIG.shipping != null && Number(CONFIG.shipping) > 0 ? Number(CONFIG.shipping) : 0));
-  const note = "Idea to a Reality order: " + Cart.lines.map(l => l.qty + " x " + by(CONFIG.products, l.pid).name).join(", ");
-  const q = new URLSearchParams({ txn: "pay", amount: total.toFixed(2), note: note.slice(0, 140) });
-  return "https://venmo.com/" + encodeURIComponent(CONFIG.venmoUsername.trim().replace(/^@/, "")) + "?" + q.toString();
-}
 function cashAppUrl() {
   const total = Math.max(0.01, cartSubtotal() - cartDiscount() + (CONFIG.shipping != null && Number(CONFIG.shipping) > 0 ? Number(CONFIG.shipping) : 0));
   return "https://cash.app/$" + encodeURIComponent(CONFIG.cashAppTag.trim().replace(/^\$/, "")) + "/" + total.toFixed(2);
 }
-const MNAME = { paypal: "PayPal", venmo: "Venmo", cashapp: "Cash App" };
-const payUrl = () => Cart.method === "venmo" ? venmoUrl() : Cart.method === "cashapp" ? cashAppUrl() : paypalUrl();
+const MNAME = { paypal: "PayPal", cashapp: "Cash App" };
+const payUrl = () => Cart.method === "cashapp" ? cashAppUrl() : paypalUrl();
 function trow(label, value, big) {
   const r = el("div", "trow" + (big ? " big" : ""));
   r.append(el("span", "", label), el(big ? "strong" : "span", big ? "" : "mono", value));
@@ -1947,7 +1939,7 @@ function renderCart() {
     const back = el("button", "btn btn-ghost btn-block", "Back to cart");
     back.type = "button"; back.addEventListener("click", () => { Cart.step = "cart"; renderCart(); });
     foot.append(pay, payErr, back,
-      el("p", "cart-note", mName2 + " opens in a new tab. " + (Cart.method === "venmo" ? "Don't change the amount or the note in Venmo. " : Cart.method === "cashapp" ? "Don't change the amount in Cash App, and add your order name as the note. " : "") + (ship == null ? "Shipping isn't included yet, so we'll confirm it with you after you pay. " : "") + "When you're done, come back here and clear your cart."));
+      el("p", "cart-note", mName2 + " opens in a new tab. " + (Cart.method === "cashapp" ? "Don't change the amount in Cash App, and add your order name as the note. " : "") + (ship == null ? "Shipping isn't included yet, so we'll confirm it with you after you pay. " : "") + "When you're done, come back here and clear your cart."));
     const clr = el("button", "link-btn", "I've paid, clear my cart");
     clr.type = "button"; clr.style.alignSelf = "flex-start";
     clr.addEventListener("click", () => { Cart.lines = []; Cart.step = "cart"; saveCart(); renderCart(); });

@@ -173,6 +173,9 @@ h2 { font: 800 clamp(1.9rem, 4.6vw, 3rem)/1.02 var(--font-display); font-stretch
 .card h3 { font: 700 1.0625rem/1.2 var(--font-display); font-stretch: 104%; }
 .price { font: 500 .9375rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
 .card-meta { font: 400 .75rem/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.bundle-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .875rem; color: var(--muted); }
+.bundle-list li::before { content: "+ "; color: var(--select); }
+.save-chip { font-size: .8125rem; font-weight: 600; }
 .mini { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 4px; }
 .mini button {
   width: 28px; height: 28px; border-radius: 50%; padding: 0; cursor: pointer;
@@ -479,6 +482,7 @@ html.lock { overflow: hidden; }
     </a>
     <nav aria-label="Main">
       <a href="#shop">Ready to ship</a>
+      <a href="#bundles">Bundles</a>
       <a href="#process">How it works</a>
       <a href="#order">Order</a>
       <a href="#support">Support</a>
@@ -522,9 +526,20 @@ html.lock { overflow: hidden; }
       <div class="sec-head">
         <p class="eyebrow">Ready to ship</p>
         <h2>Printed and waiting for you.</h2>
-        <p class="sub">Want it now? Choose a color and these go out as they are. No custom work needed.</p>
+        <p class="sub">Want it now? Choose a color and these go out as they are. No custom work needed. Orders over $15 ship free.</p>
       </div>
       <div class="grid" id="productGrid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="bundles">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="eyebrow">Bundles</p>
+        <h2>Bundle up and save.</h2>
+        <p class="sub">Grab a set for less than buying each piece, and shipping drops too. Every piece in a bundle prints in the one color you choose.</p>
+      </div>
+      <div class="grid" id="bundleGrid"></div>
     </div>
   </section>
 
@@ -851,6 +866,14 @@ const CONFIG = {
   currencyCode: "USD",
   testMode: false, /* true = every product costs testPrice so you can test PayPal. Set to false to go live. */
   testPrice: 0.01, /* PayPal can't process a $0.00 payment, so 1 cent is the lowest test price */
+  freeShippingOver: 15, /* orders over this many dollars (after any coupon) ship free. Set to null to turn off. */
+  bundleShipping: 3.49, /* shipping for any order that contains a bundle (the normal fee is CONFIG.shipping) */
+  bundles: [ /* items = product ids. price = what the whole bundle costs. All pieces print in the one color the customer picks. */
+    { id: "bundle-fidget", name: "Fidget Trio", price: 9.99, shape: "c4", items: ["c4", "cone", "gearshift"], blurb: "Three desk fidgets for restless hands." },
+    { id: "bundle-desk", name: "Desk Starter Set", price: 18.99, shape: "phone", items: ["phone-stand", "cup", "cable", "hook"], blurb: "Everything to tidy up a desk." },
+    { id: "bundle-dragon", name: "Dragon & Fidgets", price: 15.99, shape: "dragon", items: ["dragon", "c4", "cone"], blurb: "Our articulated dragon plus two fidgets." },
+    { id: "bundle-all", name: "Everything Pack", price: 34.99, shape: "tray", items: ["c4", "cone", "phone-stand", "dragon", "gearshift", "cup", "cable", "hook"], blurb: "One of every ready-to-ship print." }
+  ],
   collectShipping: true, /* false = don't ask customers for phone and address. true = ask. */
   shipping: 5.99, /* flat shipping price per order, in dollars. 0 = free shipping. null = not set yet. */
   /* Coupons: none yet. Add entries like these when you're ready. Each code works once per email.
@@ -909,8 +932,26 @@ const edPrice = p => p.realPrice != null ? p.realPrice : p.price;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const by = (list, id) => list.find(x => x.id === id);
-const shipFee = () => CONFIG.shipping == null ? 0 : Number(CONFIG.shipping);
-const shipLabel = () => CONFIG.shipping == null ? "Added at checkout" : shipFee() === 0 ? "Free" : money(shipFee());
+/* Bundles behave like products in the cart. prodOf() finds either one. */
+function bundleProd(id) {
+  const b = (CONFIG.bundles || []).find(x => x.id === id); if (!b) return null;
+  const parts = b.items.map(i => by(CONFIG.products, i)).filter(Boolean);
+  const stocks = parts.map(p => p.stock).filter(v => v != null);
+  const real = Math.round(b.price * 100) / 100;
+  return { id: b.id, name: b.name, bundle: true, blurb: b.blurb, shape: b.shape, material: "pla", size: "", parts,
+    realPrice: real, price: CONFIG.testMode ? CONFIG.testPrice : real,
+    value: Math.round(parts.reduce((n, p) => n + edPrice(p), 0) * 100) / 100,
+    stock: parts.length < b.items.length || parts.some(soldOut) ? 0 : stocks.length ? Math.min(...stocks) : null,
+    colors: CONFIG.colors.map(c => c.id) };
+}
+const prodOf = id => by(CONFIG.products, id) || bundleProd(id);
+const cartHasBundle = () => Cart.lines.some(l => { const p = prodOf(l.pid); return p && p.bundle; });
+const isFree = sub => CONFIG.freeShippingOver != null && sub > Number(CONFIG.freeShippingOver);
+const cartShip = () => CONFIG.shipping == null ? null : isFree(cartSubtotal() - cartDiscount()) ? 0 : cartHasBundle() ? Math.min(Number(CONFIG.shipping), Number(CONFIG.bundleShipping)) : Number(CONFIG.shipping);
+const cartShipLabel = () => { const v = cartShip(); return v == null ? "Added at checkout" : v === 0 ? (CONFIG.shipping > 0 ? "Free (order over " + money(Number(CONFIG.freeShippingOver)) + ")" : "Free") : money(v) + (cartHasBundle() && v < Number(CONFIG.shipping) ? " (bundle rate)" : ""); };
+const shipFee = sub => CONFIG.shipping == null ? 0 : isFree(sub) ? 0 : Number(CONFIG.shipping);
+const shipLabel = sub => CONFIG.shipping == null ? "Added at checkout" : shipFee(sub) === 0 ? "Free" : money(shipFee(sub));
+const curSub = () => by(CONFIG.products, state.product).price * state.qty;
 const money = n => CONFIG.currency + n.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 const circle = (cx, cy, r) => `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 
@@ -1016,6 +1057,38 @@ function renderShop() {
     if (Editor.on) card.append(editBox(p, badge));
     grid.append(card);
   });
+  renderBundles();
+}
+
+function renderBundles() {
+  const grid = $("#bundleGrid"); if (!grid) return;
+  grid.replaceChildren();
+  (CONFIG.bundles || []).forEach(b0 => {
+    const b = bundleProd(b0.id); if (!b) return;
+    let current = CONFIG.colors[0].id;
+    const card = el("article", "card"), media = el("div", "card-media");
+    media.innerHTML = thumb(b.shape, by(CONFIG.colors, current).hex);
+    const body = el("div", "card-body"), top = el("div", "card-top");
+    top.append(el("h3", "", b.name), el("span", "price", money(b.price)));
+    const save = Math.round((b.value - b.realPrice) * 100) / 100;
+    const list = el("ul", "bundle-list");
+    b.parts.forEach(p => list.append(el("li", "", p.name)));
+    const mini = el("div", "mini"); mini.setAttribute("role", "group"); mini.setAttribute("aria-label", `Color for ${b.name}`);
+    CONFIG.colors.forEach(c => {
+      const btn = el("button"); btn.type = "button"; btn.style.setProperty("--c", c.hex); btn.setAttribute("aria-label", c.name);
+      btn.setAttribute("aria-pressed", c.id === current ? "true" : "false");
+      btn.addEventListener("click", () => { current = c.id; $$("button", mini).forEach(x => x.setAttribute("aria-pressed", x === btn ? "true" : "false")); media.innerHTML = thumb(b.shape, c.hex); });
+      mini.append(btn);
+    });
+    const out = soldOut(b);
+    const add = el("button", "btn btn-primary btn-block", out ? "Sold out" : "Add bundle to cart"); add.type = "button"; if (out) add.disabled = true;
+    add.addEventListener("click", () => { const ok = addToCart(b.id, current); add.textContent = ok ? "Added to cart" : "No more in stock"; setTimeout(() => { add.textContent = "Add bundle to cart"; }, 1500); });
+    body.append(top, el("p", "card-meta", b.blurb), list);
+    if (save > 0) body.append(el("p", "save-chip", `Worth ${money(b.value)}. Save ${money(save)} ${isFree(b.realPrice) ? "plus free shipping." : "plus shipping drops to " + money(Number(CONFIG.bundleShipping)) + "."}`));
+    body.append(mini, add);
+    card.append(media, body, el("span", "stock-badge" + (out ? " out" : ""), stockText(b)));
+    grid.append(card);
+  });
 }
 
 /* ---------- Order form pickers ---------- */
@@ -1076,7 +1149,7 @@ function summaryRows() {
   rows.push(["Color", c.name, false, c.hex], ["Material", m.name]);
   if (!ship) rows.push(["Quality", `${q.name} · ${q.layer}`]);
   rows.push(["Quantity", String(state.qty)]);
-  if (ship && CONFIG.shipping != null) rows.push(["Shipping", shipLabel()]);
+  if (ship && CONFIG.shipping != null) rows.push(["Shipping", shipLabel(curSub())]);
   return rows;
 }
 function renderSummary() {
@@ -1094,7 +1167,7 @@ function renderSummary() {
   const total = $("#sumTotal");
   if (state.mode === "ship") {
     total.className = "";
-    total.textContent = money(by(CONFIG.products, state.product).price * state.qty + shipFee());
+    total.textContent = money(curSub() + shipFee(curSub()));
   } else {
     total.className = "small";
     total.textContent = "Quoted after review";
@@ -1143,7 +1216,7 @@ function summaryText(uploaded) {
   }
   lines.push(`Color: ${by(CONFIG.colors, state.color).name}`, `Material: ${by(CONFIG.materials, state.material).name}`);
   if (!ship) { const q = by(CONFIG.qualities, state.quality); lines.push(`Quality: ${q.name} (${q.layer})`); }
-  lines.push(`Quantity: ${state.qty}`, ...(ship && CONFIG.shipping != null ? [`Shipping: ${shipLabel()}`] : []), `Total: ${ship ? money(p.price * state.qty + shipFee()) : "Quoted after review"}`, "", `Name: ${state.name.trim()}`, `Email: ${state.email.trim()}`, ...(CONFIG.collectShipping ? [`Phone: ${state.phone.trim()}`, "", "Ship to:", ...addressLines()] : []));
+  lines.push(`Quantity: ${state.qty}`, ...(ship && CONFIG.shipping != null ? [`Shipping: ${shipLabel(curSub())}`] : []), `Total: ${ship ? money(p.price * state.qty + shipFee(curSub())) : "Quoted after review"}`, "", `Name: ${state.name.trim()}`, `Email: ${state.email.trim()}`, ...(CONFIG.collectShipping ? [`Phone: ${state.phone.trim()}`, "", "Ship to:", ...addressLines()] : []));
   return lines.join("\n");
 }
 form.addEventListener("submit", async e => {
@@ -1362,7 +1435,7 @@ async function emailSubmission(item) {
     f["Type"] = "Cart checkout started (confirm payment in " + (MNAME[item.method] || "PayPal") + ")"; f["Payment method"] = MNAME[item.method] || "PayPal";
     f["Items"] = item.items; f["Subtotal"] = money(item.subtotal);
     if (item.discount > 0) f["Discount"] = "-" + money(item.discount);
-    f["Shipping"] = CONFIG.shipping == null ? "Not set" : shipLabel();
+    f["Shipping"] = CONFIG.shipping == null ? "Not set" : money(item.shipping);
     f["Total"] = money(item.total);
   } else {
     f["Type"] = item.mode === "ship" ? "Order: ready to ship" : "Order: custom print";
@@ -1437,7 +1510,7 @@ function orderItem(stl) {
     product: ship ? p.name : null, desc: ship ? null : state.desc.trim(), size: ship ? null : (state.size.trim() || null),
     color: c.name, colorHex: c.hex, material: by(CONFIG.materials, state.material).name,
     quality: ship ? null : by(CONFIG.qualities, state.quality).name, qty: state.qty,
-    total: ship ? p.price * state.qty + shipFee() : null, name: state.name.trim(), email: state.email.trim(), phone: state.phone.trim(), shipTo: addressLines().join(", "), stl
+    total: ship ? p.price * state.qty + shipFee(curSub()) : null, name: state.name.trim(), email: state.email.trim(), phone: state.phone.trim(), shipTo: addressLines().join(", "), stl
   };
 }
 
@@ -1741,19 +1814,19 @@ const CART_KEY = "itar-cart-v1";
 function loadCart() {
   try {
     const raw = JSON.parse(localStorage.getItem(CART_KEY) || "[]"), left = {};
-    Cart.lines = raw.filter(l => { const p = by(CONFIG.products, l.pid); return p && by(CONFIG.colors, l.color) && p.colors.includes(l.color) && l.qty > 0 && !soldOut(p); })
+    Cart.lines = raw.filter(l => { const p = prodOf(l.pid); return p && by(CONFIG.colors, l.color) && p.colors.includes(l.color) && l.qty > 0 && !soldOut(p); })
       .map(l => {
-        const p = by(CONFIG.products, l.pid);
+        const p = prodOf(l.pid);
         if (!(l.pid in left)) left[l.pid] = p.stock == null ? 99 : p.stock;
         const q = Math.min(99, l.qty | 0, left[l.pid]); left[l.pid] -= q;
         return { pid: l.pid, color: l.color, qty: q };
       }).filter(l => l.qty > 0);
   } catch (e) { Cart.lines = []; }
 }
-const stockLeft = pid => { const p = by(CONFIG.products, pid); return p.stock == null ? 99 : p.stock - Cart.lines.filter(x => x.pid === pid).reduce((n, x) => n + x.qty, 0); };
+const stockLeft = pid => { const p = prodOf(pid); return p.stock == null ? 99 : p.stock - Cart.lines.filter(x => x.pid === pid).reduce((n, x) => n + x.qty, 0); };
 function saveCart() { try { localStorage.setItem(CART_KEY, JSON.stringify(Cart.lines)); } catch (e) {} }
 const cartCount = () => Cart.lines.reduce((s, l) => s + l.qty, 0);
-const cartSubtotal = () => Cart.lines.reduce((s, l) => s + by(CONFIG.products, l.pid).price * l.qty, 0);
+const cartSubtotal = () => Cart.lines.reduce((s, l) => s + prodOf(l.pid).price * l.qty, 0);
 function addToCart(pid, color) {
   if (stockLeft(pid) <= 0) return false;
   const l = Cart.lines.find(x => x.pid === pid && x.color === color);
@@ -1770,18 +1843,18 @@ function paypalUrl() {
   const q = new URLSearchParams({ cmd: "_cart", upload: "1", business: CONFIG.paypalEmail, currency_code: CONFIG.currencyCode, no_note: "1" });
   if (EMAIL_RE.test(Cart.payEmail || "")) q.set("email", Cart.payEmail);
   Cart.lines.forEach((l, i) => {
-    const p = by(CONFIG.products, l.pid), n = i + 1;
+    const p = prodOf(l.pid), n = i + 1;
     q.set("item_name_" + n, `${p.name} (${by(CONFIG.colors, l.color).name}, ${by(CONFIG.materials, p.material).name})`);
     q.set("amount_" + n, Math.max(0.01, Number(p.price) || 0).toFixed(2)); /* PayPal rejects $0.00 */
     q.set("quantity_" + n, String(l.qty));
   });
-  if (CONFIG.shipping != null && Number(CONFIG.shipping) > 0) q.set("handling_cart", Number(CONFIG.shipping).toFixed(2));
+  if (cartShip() != null && cartShip() > 0) q.set("handling_cart", cartShip().toFixed(2));
   const disc = cartDiscount();
   if (disc > 0) q.set("discount_amount_cart", disc.toFixed(2));
   return "https://www.paypal.com/cgi-bin/webscr?" + q.toString();
 }
 function cashAppUrl() {
-  const total = Math.max(0.01, cartSubtotal() - cartDiscount() + (CONFIG.shipping != null && Number(CONFIG.shipping) > 0 ? Number(CONFIG.shipping) : 0));
+  const total = Math.max(0.01, cartSubtotal() - cartDiscount() + (cartShip() != null && cartShip() > 0 ? cartShip() : 0));
   return "https://cash.app/$" + encodeURIComponent(CONFIG.cashAppTag.trim().replace(/^\$/, "")) + "/" + total.toFixed(2);
 }
 const MNAME = { paypal: "PayPal", cashapp: "Cash App" };
@@ -1816,10 +1889,10 @@ function shipBlock() {
 /* Tells the shop a cart checkout was started, with the shipping details. Payment itself is confirmed in PayPal. */
 function notifyCart() {
   const t = k => Cart.ship[k].trim();
-  const sub = cartSubtotal(), disc = cartDiscount(), fee = shipFee();
+  const sub = cartSubtotal(), disc = cartDiscount(), fee = cartShip() || 0;
   const items = Cart.lines.map(l => {
-    const p = by(CONFIG.products, l.pid);
-    return `${l.qty} x ${p.name} (${by(CONFIG.colors, l.color).name}, ${by(CONFIG.materials, p.material).name}) ${money(p.price * l.qty)}`;
+    const p = prodOf(l.pid);
+    return `${l.qty} x ${p.name} (${by(CONFIG.colors, l.color).name}, ${by(CONFIG.materials, p.material).name}${p.bundle ? "; contains: " + p.parts.map(x => x.name).join(", ") : ""}) ${money(p.price * l.qty)}`;
   }).join("; ");
   const shipTo = !CONFIG.collectShipping ? "" : [t("addr1"), t("addr2"), [t("city"), [t("region"), t("zip")].filter(Boolean).join(" ")].filter(Boolean).join(", "), t("country")].filter(Boolean).join(", ");
   const sig = [items, Cart.method, Cart.payEmail, shipTo, t("phone"), t("name")].join("|");
@@ -1844,7 +1917,7 @@ function renderCart() {
   }
   foot.hidden = false;
   Cart.lines.forEach(l => {
-    const p = by(CONFIG.products, l.pid), c = by(CONFIG.colors, l.color);
+    const p = prodOf(l.pid), c = by(CONFIG.colors, l.color);
     const row = el("div", "cline");
     const th = el("div", "cthumb"); th.innerHTML = thumb(p.shape, c.hex);
     const info = el("div");
@@ -1901,10 +1974,10 @@ function renderCart() {
     cp.append(el("p", "hint", "Each code works once per email."));
     body.append(cp);
   }
-  const sub = cartSubtotal(), ship = CONFIG.shipping, disc = cartDiscount(), after = sub - disc;
+  const sub = cartSubtotal(), ship = cartShip(), disc = cartDiscount(), after = sub - disc;
   foot.append(trow("Subtotal", money(sub)));
   if (disc > 0) foot.append(trow(`Discount (${Cart.coupon.code})`, "−" + money(disc)));
-  foot.append(trow("Shipping", shipLabel()),
+  foot.append(trow("Shipping", cartShipLabel()),
     trow(ship == null || Number(ship) > 0 ? "Your total plus shipping" : "Your total", ship == null ? `${money(after)} + shipping` : money(after + Number(ship)), true));
   if (Cart.step === "cart") {
     const go = el("button", "btn btn-primary btn-lg btn-block", "Proceed to Checkout");

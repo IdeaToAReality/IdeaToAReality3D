@@ -520,6 +520,31 @@ h1 .to { color: var(--blue); }
 .steps li, .steps li + li { background: #fff; border-radius: 20px; padding: 26px; border-left: 0; border-top: 0; box-shadow: 0 6px 22px rgba(60,40,0,.07); }
 .step-n { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 .95rem/1 var(--font-display); letter-spacing: 0; }
 .steps li:nth-child(1) .step-n { background: var(--orange); } .steps li:nth-child(2) .step-n { background: var(--blue); } .steps li:nth-child(3) .step-n { background: var(--green); }
+
+/* Shopping-first layout */
+.hero { padding-block: clamp(18px, 2.5vw, 28px); }
+.hero h1 { font-size: clamp(2.2rem, 4.6vw, 3.6rem); }
+.hero .lede { max-width: 40ch; }
+.hero .printer { width: 100%; max-width: 262px; justify-self: end; }
+.hero-copy { gap: 14px; }
+.hero .readout { font-size: .625rem; letter-spacing: .03em; padding: 10px 12px; }
+@media (max-width: 860px) { .hero .printer { display: none; } }
+.section { padding-block: clamp(32px, 5vw, 56px); }
+#deals { background: #fff1ec; }
+.row-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 20px; }
+.row-head .more { font-weight: 700; color: var(--blue); text-decoration: none; }
+.row-head .more:hover { text-decoration: underline; }
+.row-head .note { color: var(--muted); font-size: .9375rem; }
+.pct { display: inline-block; background: var(--red); color: #fff; border-radius: 999px; padding: .05em .45em; font-size: .62em; vertical-align: .18em; letter-spacing: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 22px; }
+.search { flex: 1 1 220px; max-width: 340px; border-radius: 999px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { cursor: pointer; border: 1.5px solid #e4d6a8; background: #fff; color: var(--fg); font: 700 .9rem/1 var(--font-body); padding: .65rem 1rem; border-radius: 999px; }
+.chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: #fff; }
+.price-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.price.sale { background: #ffe1de; color: var(--red); }
+.was { font: 400 .75rem/1 var(--font-mono); color: var(--muted); }
+.deal-badge { position: absolute; top: 10px; left: 10px; z-index: 1; background: var(--red); color: #fff; font: 800 .75rem/1 var(--font-body); letter-spacing: .02em; padding: 6px 9px; border-radius: 999px; box-shadow: 0 2px 8px rgba(214,58,47,.35); }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -544,10 +569,10 @@ h1 .to { color: var(--blue); }
       <span>Idea to a Reality</span>
     </a>
     <nav aria-label="Main">
-      <a href="#shop">Ready to ship</a>
+      <a href="#deals">Deals</a>
       <a href="#bundles">Bundles</a>
-      <a href="#process">How it works</a>
-      <a href="#order">Order</a>
+      <a href="#shop">All products</a>
+      <a href="#order">Custom order</a>
       <a href="#support">Support</a>
       <a href="#editor" id="editorLink">Editor</a>
     </nav>
@@ -561,14 +586,13 @@ h1 .to { color: var(--blue); }
       <div class="hero-copy">
         <p class="eyebrow">Custom 3D printing</p>
         <h1>
-          <span class="line">Idea</span>
-          <span class="line to">to a</span>
-          <span class="line"><mark>Reality</mark></span>
+          <span class="line">Your idea,</span>
+          <span class="line"><mark>printed.</mark></span>
         </h1>
-        <p class="lede">Send us an idea and choose your color and material. Or pick something that is already printed and ready to ship.</p>
+        <p class="lede">Ready to ship, or made from your idea.</p>
         <div class="cta-row">
-          <a class="btn btn-primary btn-lg" href="#order">Make an Order</a>
-          <a class="btn btn-ghost btn-lg" href="#shop">Shop ready to ship</a>
+          <a class="btn btn-primary btn-lg" href="#deals">Shop deals</a>
+          <a class="btn btn-ghost btn-lg" href="#order">Custom order</a>
           <button class="btn btn-ghost btn-lg" id="dealBtn" type="button" aria-haspopup="dialog">Get a sweet deal</button>
         </div>
       </div>
@@ -585,32 +609,46 @@ h1 .to { color: var(--blue); }
 
   <section class="perks" aria-label="Why shop here">
     <div class="wrap perk-row">
-      <div class="perk"><i>🚚</i><span>Free shipping on orders over $15</span></div>
+      <div class="perk"><i>🚚</i><span>Free shipping over $15</span></div>
+      <div class="perk"><i>🏷️</i><span>10% off 4 picks right now</span></div>
       <div class="perk"><i>🎨</i><span>9 colors to choose from</span></div>
-      <div class="perk"><i>✨</i><span>Custom prints or ready to ship</span></div>
-      <div class="perk"><i>💛</i><span>Printed with care by a small shop</span></div>
+      <div class="perk"><i>✨</i><span>Custom prints too</span></div>
     </div>
   </section>
 
-  <section class="section" id="shop">
+  <section class="section" id="deals">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Ready to ship</p>
-        <h2>Printed and waiting for you.</h2>
-        <p class="sub">Want it now? Choose a color and these go out as they are. No custom work needed. Orders over $15 ship free.</p>
+      <div class="row-head">
+        <h2>Deals <span class="pct">10% off</span></h2>
+        <a class="more" href="#shop">See all products</a>
       </div>
-      <div class="grid" id="productGrid"></div>
+      <div class="grid" id="dealGrid"></div>
     </div>
   </section>
 
   <section class="section" id="bundles">
     <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow">Bundles</p>
-        <h2>Bundle up and save.</h2>
-        <p class="sub">Grab a set for less than buying each piece, and shipping drops too. Every piece in a bundle prints in the one color you choose.</p>
+      <div class="row-head">
+        <h2>Bundles: more for less</h2>
+        <span class="note">Cheaper shipping, one color per bundle</span>
       </div>
       <div class="grid" id="bundleGrid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="shop">
+    <div class="wrap">
+      <div class="row-head"><h2>All products</h2></div>
+      <div class="toolbar">
+        <input class="input search" id="shopSearch" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off">
+        <div class="chips" id="shopChips" role="group" aria-label="Filter products">
+          <button type="button" class="chip" data-cat="all" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-cat="fidget" aria-pressed="false">Fidget toys</button>
+          <button type="button" class="chip" data-cat="desk" aria-pressed="false">Desk gear</button>
+          <button type="button" class="chip" data-cat="toys" aria-pressed="false">Toys</button>
+        </div>
+      </div>
+      <div class="grid" id="productGrid"></div>
     </div>
   </section>
 
@@ -938,6 +976,8 @@ const CONFIG = {
   testMode: false, /* true = every product costs testPrice so you can test PayPal. Set to false to go live. */
   testPrice: 0.01, /* PayPal can't process a $0.00 payment, so 1 cent is the lowest test price */
   freeShippingOver: 15, /* orders over this many dollars (after any coupon) ship free. Set to null to turn off. */
+  deals: { percent: 10, ids: ["dragon", "phone-stand", "cup", "hook"] }, /* these products show this % off. Set ids to [] to end the sale. */
+  categories: { c4: "fidget", cone: "fidget", gearshift: "fidget", "phone-stand": "desk", cup: "desk", cable: "desk", hook: "desk", dragon: "toys" },
   bundleShipping: 3.49, /* shipping for any order that contains a bundle (the normal fee is CONFIG.shipping) */
   bundles: [ /* items = product ids. price = what the whole bundle costs. All pieces print in the one color the customer picks. */
     { id: "bundle-fidget", name: "Fidget Trio", price: 9.99, shape: "c4", items: ["c4", "cone", "gearshift"], blurb: "Three desk fidgets for restless hands." },
@@ -992,7 +1032,17 @@ const CONFIG = {
   ]
 };
 
-const applyTestPrices = () => { if (CONFIG.testMode) CONFIG.products.forEach(p => { p.realPrice = p.price; p.price = CONFIG.testPrice; }); };
+const applyTestPrices = () => { if (CONFIG.testMode) CONFIG.products.forEach(p => { p.realPrice = p.price; p.price = CONFIG.testPrice; }); else applyDeals(); };
+/* Sale prices: the normal price is kept in realPrice (the Editor and POS sync only ever see that one). */
+function applyDeals() {
+  const d = CONFIG.deals; if (!d || CONFIG.testMode) return;
+  CONFIG.products.forEach(p => {
+    if (!d.ids.includes(p.id)) { p.onSale = false; return; }
+    if (p.realPrice == null) p.realPrice = p.price;
+    p.price = Math.round(p.realPrice * (100 - d.percent)) / 100;
+    p.onSale = true;
+  });
+}
 applyTestPrices();
 const soldOut = p => p.stock === 0 || !p.colors.length;
 const stockText = p => soldOut(p) ? "Out of stock" : p.stock == null ? "In stock" : p.stock + " in stock";
@@ -1085,52 +1135,78 @@ const state = {
 const form = $("#orderForm");
 
 /* ---------- Shop ---------- */
-function renderShop() {
-  const grid = $("#productGrid");
+const shopView = { cat: "all", q: "" };
+const catOf = p => (CONFIG.categories || {})[p.id] || "other";
+function productCard(p, idx) {
   const vivid = ["orange", "blue", "yellow", "green", "red"];
-  CONFIG.products.forEach((p, idx) => {
-    let current = p.colors.includes(vivid[idx % vivid.length]) ? vivid[idx % vivid.length] : (p.colors[0] || CONFIG.colors[0].id);
-    const card = el("article", "card");
-    const media = el("div", "card-media");
-    media.innerHTML = thumb(p.shape, by(CONFIG.colors, current).hex);
-    const body = el("div", "card-body");
-    const top = el("div", "card-top");
-    top.append(el("h3", "", p.name), el("span", "price", money(p.price)));
-    const out = soldOut(p), low = !out && p.stock != null && p.stock <= 3;
-    const meta = el("p", "card-meta", [by(CONFIG.materials, p.material).name, p.size, low ? `Only ${p.stock} left` : ""].filter(Boolean).join(" · "));
-    const mini = el("div", "mini");
-    mini.setAttribute("role", "group");
-    mini.setAttribute("aria-label", `Color for ${p.name}`);
-    p.colors.forEach(cid => {
-      const c = by(CONFIG.colors, cid);
-      const b = el("button");
-      b.type = "button";
-      b.style.setProperty("--c", c.hex);
-      b.setAttribute("aria-label", c.name);
-      b.setAttribute("aria-pressed", cid === current ? "true" : "false");
-      b.addEventListener("click", () => {
-        current = cid;
-        $$("button", mini).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-        media.innerHTML = thumb(p.shape, c.hex);
-      });
-      mini.append(b);
+  let current = p.colors.includes(vivid[idx % vivid.length]) ? vivid[idx % vivid.length] : (p.colors[0] || CONFIG.colors[0].id);
+  const card = el("article", "card");
+  const media = el("div", "card-media");
+  media.innerHTML = thumb(p.shape, by(CONFIG.colors, current).hex);
+  const body = el("div", "card-body");
+  const top = el("div", "card-top");
+  const priceEl = el("span", "price" + (p.onSale ? " sale" : ""), money(p.price));
+  let right = priceEl;
+  if (p.onSale) { right = el("span", "price-wrap"); right.append(priceEl, el("s", "was", money(edPrice(p)))); }
+  top.append(el("h3", "", p.name), right);
+  const out = soldOut(p), low = !out && p.stock != null && p.stock <= 3;
+  const meta = el("p", "card-meta", [by(CONFIG.materials, p.material).name, p.size, low ? `Only ${p.stock} left` : ""].filter(Boolean).join(" · "));
+  const mini = el("div", "mini");
+  mini.setAttribute("role", "group");
+  mini.setAttribute("aria-label", `Color for ${p.name}`);
+  p.colors.forEach(cid => {
+    const c = by(CONFIG.colors, cid);
+    const b = el("button");
+    b.type = "button";
+    b.style.setProperty("--c", c.hex);
+    b.setAttribute("aria-label", c.name);
+    b.setAttribute("aria-pressed", cid === current ? "true" : "false");
+    b.addEventListener("click", () => {
+      current = cid;
+      $$("button", mini).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+      media.innerHTML = thumb(p.shape, c.hex);
     });
-    const add = el("button", "btn btn-primary btn-block", out ? "Sold out" : "Add to cart");
-    add.type = "button";
-    if (out) add.disabled = true;
-    add.addEventListener("click", () => {
-      const ok = addToCart(p.id, current);
-      add.textContent = ok ? "Added to cart" : "No more in stock";
-      setTimeout(() => { add.textContent = "Add to cart"; }, 1500);
-    });
-    body.append(top, meta, mini, add);
-    const badge = el("span", "stock-badge" + (out ? " out" : ""), stockText(p));
-    card.append(media, body, badge);
-    if (Editor.on) card.append(editBox(p, badge));
-    grid.append(card);
+    mini.append(b);
   });
+  const add = el("button", "btn btn-primary btn-block", out ? "Sold out" : "Add to cart");
+  add.type = "button";
+  if (out) add.disabled = true;
+  add.addEventListener("click", () => {
+    const ok = addToCart(p.id, current);
+    add.textContent = ok ? "Added to cart" : "No more in stock";
+    setTimeout(() => { add.textContent = "Add to cart"; }, 1500);
+  });
+  body.append(top, meta, mini, add);
+  const badge = el("span", "stock-badge" + (out ? " out" : ""), stockText(p));
+  card.append(media, body, badge);
+  if (p.onSale && CONFIG.deals) card.append(el("span", "deal-badge", CONFIG.deals.percent + "% OFF"));
+  if (Editor.on) card.append(editBox(p, badge));
+  return card;
+}
+function renderMainGrid() {
+  const grid = $("#productGrid"); grid.replaceChildren();
+  const q = shopView.q.trim().toLowerCase();
+  CONFIG.products.forEach((p, idx) => {
+    if (shopView.cat !== "all" && catOf(p) !== shopView.cat) return;
+    if (q && !p.name.toLowerCase().includes(q)) return;
+    grid.append(productCard(p, idx));
+  });
+  if (!grid.children.length) grid.append(el("p", "sub", "Nothing matches. Try another word or choose All."));
+}
+function renderShop() {
+  const dg = $("#dealGrid"); dg.replaceChildren();
+  CONFIG.products.forEach((p, idx) => { if (p.onSale) dg.append(productCard(p, idx)); });
+  $("#deals").hidden = !dg.children.length;
+  renderMainGrid();
   renderBundles();
 }
+$("#shopSearch").addEventListener("input", e => { shopView.q = e.target.value; renderMainGrid(); });
+$("#shopChips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  shopView.cat = b.dataset.cat;
+  $$("#shopChips .chip").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  renderMainGrid();
+});
 
 function renderBundles() {
   const grid = $("#bundleGrid"); if (!grid) return;
@@ -2213,6 +2289,7 @@ function editBox(p, badge) {
   price.addEventListener("input", () => {
     const v = parseFloat(price.value); if (!isFinite(v) || v < 0) return;
     if (p.realPrice != null) p.realPrice = Math.round(v * 100) / 100; else p.price = Math.round(v * 100) / 100;
+    applyDeals();
     touch();
   });
   const stock = el("input", "input"); stock.type = "number"; stock.min = "0"; stock.step = "1"; stock.inputMode = "numeric"; stock.placeholder = "Unlimited"; stock.value = p.stock == null ? "" : p.stock;
@@ -2240,7 +2317,7 @@ function editStatus(msg) {
   $("#editSave").disabled = !n || Editor.busy;
   $("#editForget").hidden = !getToken();
 }
-function rerenderShop() { $("#productGrid").replaceChildren(); renderShop(); }
+function rerenderShop() { renderShop(); }
 let dlgMode = "password";
 function openDialog(mode) {
   dlgMode = mode;

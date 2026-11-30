@@ -547,6 +547,13 @@ h1 .to { color: var(--blue); }
 .deal-badge { position: absolute; top: 10px; left: 10px; z-index: 1; background: var(--red); color: #fff; font: 800 .75rem/1 var(--font-body); letter-spacing: .02em; padding: 6px 9px; border-radius: 999px; box-shadow: 0 2px 8px rgba(214,58,47,.35); }
 
 .announce { background: var(--fg); color: #fff; text-align: center; font: 600 .875rem/1.3 var(--font-body); padding: 9px 16px; }
+
+.card-media.has-photo { padding: 0; }
+.card-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-strip { display: flex; gap: 8px; padding: 10px 16px 0; }
+.photo-strip button { width: 46px; height: 46px; padding: 0; border-radius: 10px; overflow: hidden; cursor: pointer; background: var(--media); border: 2px solid transparent; font: 800 .75rem/1 var(--font-body); color: var(--fg); }
+.photo-strip button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-strip button[aria-pressed="true"] { border-color: var(--fg); }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -1025,7 +1032,7 @@ const CONFIG = {
   ],
   /* Products. Prices are in dollars. size is optional, e.g. "110 mm wide". `colors` lists what is in stock. */
   products: [
-    { id: "c4", name: "C4 Clicker Toy", price: 3.99, material: "pla", size: "", shape: "c4", colors: ["white", "black", "orange", "blue", "yellow", "red", "gray", "green", "olive"] },
+    { id: "c4", name: "C4 Clicker Toy", price: 3.99, material: "pla", size: "", shape: "c4", photos: ["images/c4-clicker-1.jpg", "images/c4-clicker-2.jpg", "images/c4-clicker-3.jpg"], photoColor: "red", colors: ["white", "black", "orange", "blue", "yellow", "red", "gray", "green", "olive"] },
     { id: "cone", name: "Cone Fidget Spiral", price: 4.99, material: "pla", size: "", shape: "cone", colors: ["white", "black", "orange", "blue", "yellow", "red", "gray", "green", "olive"] },
     { id: "phone-stand", name: "Phone Stand", price: 8.4, material: "pla", size: "", shape: "phone", colors: ["white", "black", "orange", "blue", "yellow", "red", "gray", "green", "olive"] },
     { id: "dragon", name: "Articulated Dragon", price: 9.99, material: "pla", size: "", shape: "dragon", colors: ["white", "black", "orange", "blue", "yellow", "red", "gray", "green", "olive"] },
@@ -1144,9 +1151,31 @@ const catOf = p => (CONFIG.categories || {})[p.id] || "other";
 function productCard(p, idx) {
   const vivid = ["orange", "blue", "yellow", "green", "red"];
   let current = p.colors.includes(vivid[idx % vivid.length]) ? vivid[idx % vivid.length] : (p.colors[0] || CONFIG.colors[0].id);
+  const photos = p.photos || [], photoColor = p.photoColor || "red";
+  if (photos.length && p.colors.includes(photoColor)) current = photoColor;
+  let shown = photos.length ? 0 : -1; /* index of the photo on show, or -1 for the 3D drawing */
   const card = el("article", "card");
   const media = el("div", "card-media");
-  media.innerHTML = thumb(p.shape, by(CONFIG.colors, current).hex);
+  const strip = el("div", "photo-strip");
+  const setMedia = () => {
+    media.classList.toggle("has-photo", shown >= 0);
+    media.innerHTML = shown >= 0
+      ? `<img class="card-photo" src="${photos[shown]}" alt="${p.name}, photo ${shown + 1} of ${photos.length}" loading="lazy">`
+      : thumb(p.shape, by(CONFIG.colors, current).hex);
+    $$("button", strip).forEach((x, i) => x.setAttribute("aria-pressed", String(i === (shown >= 0 ? shown : photos.length))));
+  };
+  if (photos.length) {
+    photos.forEach((u, i) => {
+      const b = el("button"); b.type = "button"; b.setAttribute("aria-label", `Show photo ${i + 1}`);
+      const im = document.createElement("img"); im.src = u; im.alt = ""; im.loading = "lazy"; b.append(im);
+      b.addEventListener("click", () => { shown = i; current = photoColor; setMedia(); $$(".mini button", card).forEach(x => x.setAttribute("aria-pressed", x.getAttribute("aria-label") === by(CONFIG.colors, photoColor).name ? "true" : "false")); });
+      strip.append(b);
+    });
+    const d = el("button", "draw", "3D"); d.type = "button"; d.setAttribute("aria-label", "Show 3D drawing");
+    d.addEventListener("click", () => { shown = -1; setMedia(); });
+    strip.append(d);
+  }
+  setMedia();
   const body = el("div", "card-body");
   const top = el("div", "card-top");
   const priceEl = el("span", "price" + (p.onSale ? " sale" : ""), money(p.price));
@@ -1168,7 +1197,8 @@ function productCard(p, idx) {
     b.addEventListener("click", () => {
       current = cid;
       $$("button", mini).forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
-      media.innerHTML = thumb(p.shape, c.hex);
+      shown = photos.length && cid === photoColor ? 0 : -1; /* photos are of one color, other colors show the 3D drawing */
+      setMedia();
     });
     mini.append(b);
   });
@@ -1182,7 +1212,7 @@ function productCard(p, idx) {
   });
   body.append(top, meta, mini, add);
   const badge = el("span", "stock-badge" + (out ? " out" : ""), stockText(p));
-  card.append(media, body, badge);
+  card.append(media, ...(photos.length ? [strip] : []), body, badge);
   if (p.onSale && CONFIG.deals) card.append(el("span", "deal-badge", CONFIG.deals.percent + "% OFF"));
   if (Editor.on) card.append(editBox(p, badge));
   return card;
@@ -2257,7 +2287,8 @@ function jsonToProducts(text) {
     seen[id] = (seen[id] || 0) + 1; if (seen[id] > 1) id += "-" + seen[id];
     const stock = x.stock === null || x.stock === undefined || x.stock === "" ? null : Math.max(0, parseInt(x.stock, 10) || 0);
     return { id, name: x.name.trim(), price: Math.round(Number(x.price) * 100) / 100, material: "pla", size: String(x.size || ""),
-      shape: SHAPES[x.shape] ? x.shape : "box", stock, colors: (Array.isArray(x.colors) ? x.colors : known).filter(c => known.includes(c)) };
+      shape: SHAPES[x.shape] ? x.shape : "box", stock,
+      photos: (Array.isArray(x.photos) ? x.photos : []).filter(u => typeof u === "string" && /^images\/[\w.\-]+$/.test(u)), photoColor: typeof x.photoColor === "string" ? x.photoColor : "", colors: (Array.isArray(x.colors) ? x.colors : known).filter(c => known.includes(c)) };
   });
 }
 async function loadProducts() {
@@ -2350,7 +2381,7 @@ async function publishChanges() {
     const cur = await fetch(api + "?ref=" + encodeURIComponent(g.branch) + "&t=" + Date.now(), { headers: H });
     if (cur.status === 401) throw { auth: true };
     const sha = cur.ok ? (await cur.json()).sha : undefined;
-    const out = CONFIG.products.map(p => ({ id: p.id, name: p.name, price: edPrice(p), stock: p.stock == null ? null : p.stock, shape: p.shape, size: p.size || "", material: p.material, colors: p.colors }));
+    const out = CONFIG.products.map(p => ({ id: p.id, name: p.name, price: edPrice(p), stock: p.stock == null ? null : p.stock, shape: p.shape, size: p.size || "", material: p.material, colors: p.colors, ...(p.photos && p.photos.length ? { photos: p.photos, photoColor: p.photoColor || "" } : {}) }));
     const body = { message: "Update products from the site Editor", branch: g.branch, content: btoa(unescape(encodeURIComponent(JSON.stringify(out, null, 2) + "\n"))) };
     if (sha) body.sha = sha;
     const put = await fetch(api, { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify(body) });

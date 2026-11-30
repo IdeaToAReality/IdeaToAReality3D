@@ -17,7 +17,13 @@
       "gray",
       "green",
       "olive"
-    ]
+    ],
+    "photos": [
+      "images/c4-clicker-1.jpg",
+      "images/c4-clicker-2.jpg",
+      "images/c4-clicker-3.jpg"
+    ],
+    "photoColor": "red"
   },
   {
     "id": "cone",

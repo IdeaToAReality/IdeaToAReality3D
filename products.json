@@ -83,7 +83,11 @@
       "gray",
       "green",
       "olive"
-    ]
+    ],
+    "photos": [
+      "images/dragon-1.jpg"
+    ],
+    "photoColor": "red"
   },
   {
     "id": "gearshift",

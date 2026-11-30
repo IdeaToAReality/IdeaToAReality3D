@@ -83,7 +83,7 @@
     "id": "gearshift",
     "name": "GearShift Toy Model",
     "price": 2.98,
-    "stock": 3,
+    "stock": 20,
     "shape": "gearshift",
     "size": "",
     "material": "pla",

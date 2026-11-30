@@ -620,7 +620,7 @@ h1 .to { color: var(--blue); }
   <section class="perks" aria-label="Why shop here">
     <div class="wrap perk-row">
       <div class="perk"><i>🚚</i><span>Free shipping over $15</span></div>
-      <div class="perk"><i>🏷️</i><span>10% off 4 picks right now</span></div>
+      <div class="perk"><i>🏷️</i><span id="dealPerk">Great deals right now</span></div>
       <div class="perk"><i>🎨</i><span>9 colors to choose from</span></div>
       <div class="perk"><i>📦</i><span>Arrives in 1 to 6 days</span></div>
     </div>
@@ -629,7 +629,7 @@ h1 .to { color: var(--blue); }
   <section class="section" id="deals">
     <div class="wrap">
       <div class="row-head">
-        <h2>Deals <span class="pct">10% off</span></h2>
+        <h2><span id="dealTitle">Deals</span> <span class="pct" id="dealPct">10% off</span></h2>
         <a class="more" href="#shop">See all products</a>
       </div>
       <div class="grid" id="dealGrid"></div>
@@ -986,7 +986,7 @@ const CONFIG = {
   testMode: false, /* true = every product costs testPrice so you can test PayPal. Set to false to go live. */
   testPrice: 0.01, /* PayPal can't process a $0.00 payment, so 1 cent is the lowest test price */
   freeShippingOver: 15, /* orders over this many dollars (after any coupon) ship free. Set to null to turn off. */
-  deals: { percent: 10, ids: ["dragon", "phone-stand", "cup", "hook"] }, /* these products show this % off. Set ids to [] to end the sale. */
+  deals: { percent: 20, bundles: true, ids: ["c4", "cone", "phone-stand", "dragon", "gearshift", "cup", "cable", "hook"], featured: ["dragon", "c4", "cone", "phone-stand"] }, /* ids = products on sale, bundles: true = bundles too, featured = the 4 shown in the Deals row. Set ids to [] to end the sale. */
   categories: { c4: "fidget", cone: "fidget", gearshift: "fidget", "phone-stand": "desk", cup: "desk", cable: "desk", hook: "desk", dragon: "toys" },
   shipTime: "1 to 6 days", /* shown on the site: how long after ordering an order arrives */
   bundleShipping: 3.49, /* shipping for any order that contains a bundle (the normal fee is CONFIG.shipping) */
@@ -1071,7 +1071,8 @@ function bundleProd(id) {
   const stocks = parts.map(p => p.stock).filter(v => v != null);
   const real = Math.round(b.price * 100) / 100;
   return { id: b.id, name: b.name, bundle: true, blurb: b.blurb, shape: b.shape, material: "pla", size: "", parts,
-    realPrice: real, price: CONFIG.testMode ? CONFIG.testPrice : real,
+    realPrice: real, onSale: !CONFIG.testMode && !!(CONFIG.deals && CONFIG.deals.bundles && CONFIG.deals.ids.length),
+    price: CONFIG.testMode ? CONFIG.testPrice : (CONFIG.deals && CONFIG.deals.bundles && CONFIG.deals.ids.length ? Math.round(real * (100 - CONFIG.deals.percent)) / 100 : real),
     value: Math.round(parts.reduce((n, p) => n + edPrice(p), 0) * 100) / 100,
     stock: parts.length < b.items.length || parts.some(soldOut) ? 0 : stocks.length ? Math.min(...stocks) : null,
     colors: CONFIG.colors.map(c => c.id) };
@@ -1229,8 +1230,15 @@ function renderMainGrid() {
 }
 function renderShop() {
   const dg = $("#dealGrid"); dg.replaceChildren();
-  CONFIG.products.forEach((p, idx) => { if (p.onSale) dg.append(productCard(p, idx)); });
+  const d = CONFIG.deals, onSale = CONFIG.products.filter(p => p.onSale), all = onSale.length === CONFIG.products.length && onSale.length > 0;
+  const featured = ((d && d.featured) || []).map(id => by(CONFIG.products, id)).filter(p => p && p.onSale);
+  (featured.length ? featured : onSale.slice(0, 4)).forEach(p => dg.append(productCard(p, CONFIG.products.indexOf(p))));
   $("#deals").hidden = !dg.children.length;
+  if (d && onSale.length) {
+    $("#dealPct").textContent = d.percent + "% off"; $("#dealTitle").textContent = all ? "Sale on everything" : "Deals";
+    $("#dealPerk").textContent = all ? d.percent + "% off everything" : d.percent + "% off " + onSale.length + " picks right now";
+  }
+  $("#announce").textContent = (all ? d.percent + "% off everything. " : "") + "Holiday delivery: orders arrive within " + CONFIG.shipTime + " of ordering.";
   renderMainGrid();
   renderBundles();
 }
@@ -1251,8 +1259,10 @@ function renderBundles() {
     const card = el("article", "card"), media = el("div", "card-media");
     media.innerHTML = thumb(b.shape, by(CONFIG.colors, current).hex);
     const body = el("div", "card-body"), top = el("div", "card-top");
-    top.append(el("h3", "", b.name), el("span", "price", money(b.price)));
-    const save = Math.round((b.value - b.realPrice) * 100) / 100;
+    const bp = el("span", "price" + (b.onSale ? " sale" : ""), money(b.price));
+    let bright = bp; if (b.onSale) { bright = el("span", "price-wrap"); bright.append(bp, el("s", "was", money(b.realPrice))); }
+    top.append(el("h3", "", b.name), bright);
+    const save = Math.round((b.value - b.price) * 100) / 100;
     const list = el("ul", "bundle-list");
     b.parts.forEach(p => list.append(el("li", "", p.name)));
     const mini = el("div", "mini"); mini.setAttribute("role", "group"); mini.setAttribute("aria-label", `Color for ${b.name}`);
@@ -1266,9 +1276,10 @@ function renderBundles() {
     const add = el("button", "btn btn-primary btn-block", out ? "Sold out" : "Add bundle to cart"); add.type = "button"; if (out) add.disabled = true;
     add.addEventListener("click", () => { const ok = addToCart(b.id, current); add.textContent = ok ? "Added to cart" : "No more in stock"; setTimeout(() => { add.textContent = "Add bundle to cart"; }, 1500); });
     body.append(top, el("p", "card-meta", b.blurb), list);
-    if (save > 0) body.append(el("p", "save-chip", `Worth ${money(b.value)}. Save ${money(save)} ${isFree(b.realPrice) ? "plus free shipping." : "plus shipping drops to " + money(Number(CONFIG.bundleShipping)) + "."}`));
+    if (save > 0) body.append(el("p", "save-chip", `Worth ${money(b.value)}. Save ${money(save)} ${isFree(b.price) ? "plus free shipping." : "plus shipping drops to " + money(Number(CONFIG.bundleShipping)) + "."}`));
     body.append(mini, add);
     card.append(media, body, el("span", "stock-badge" + (out ? " out" : ""), stockText(b)));
+    if (b.onSale) card.append(el("span", "deal-badge", CONFIG.deals.percent + "% OFF"));
     grid.append(card);
   });
 }

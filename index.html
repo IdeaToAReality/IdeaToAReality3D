@@ -1,4 +1,4 @@
-<!doctype html><html><head><title>Idea to a Reality | 3D Printing</title><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html data-theme="light"><head><title>Idea to a Reality | 3D Printing</title><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -457,6 +457,69 @@ html.lock { overflow: hidden; }
 .foot { border-top: 1px solid var(--line); padding-block: 32px; }
 .foot .wrap { display: flex; flex-wrap: wrap; gap: 12px 32px; justify-content: space-between; align-items: center; }
 .foot p { font: 400 .75rem/1.4 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* Friendly theme: bright, warm and colorful. Always light, so it never turns into a dark store look. */
+:root[data-theme="light"] {
+  --bg: #fffaf0; --surface: #ffffff; --surface-2: #fff1c7; --media: #fdf0cc;
+  --line: #f1e6c8; --line-strong: #cfbf8f; --fg: #1d1b16; --muted: #5c564a;
+  --accent: #ffc800; --accent-hover: #ffd633; --accent-dim: #e6b200; --on-accent: #1d1b16;
+  --select: #1d1b16; --print-hi: #a9ccff; --print-mid: #2f6fdb; --print-lo: #143a82;
+  --btn-ink: #1d1b16; --err: #c62828;
+  --blue: #2f6fdb; --orange: #ff7a1a; --green: #3f9a4a; --red: #d63a2f;
+  --sky: #dcebff; --peach: #ffe3d1; --mint: #d9f3de; --butter: #fff0b3;
+  --r: 12px; color-scheme: light;
+}
+.site { background: rgba(255,250,240,.92); backdrop-filter: blur(10px); border-bottom: 0; box-shadow: 0 2px 14px rgba(80,60,0,.07); }
+.site nav { gap: 4px; }
+.site nav a { min-height: 38px; padding: 0 .95rem; font: 700 .9375rem/1 var(--font-body); letter-spacing: 0; text-transform: none; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--fg); }
+.site nav a:hover { background: var(--butter); transform: none; filter: none; box-shadow: none; }
+.site nav a:active { transform: none; box-shadow: none; }
+.btn { border-radius: 999px; }
+.btn-primary { box-shadow: 0 3px 0 #d9a300, 0 8px 18px rgba(255,200,0,.35); }
+.btn-primary:hover { transform: translateY(-2px); }
+.btn-ghost { background: #fff; border-color: #e4d6a8; }
+.hero { position: relative; overflow: hidden; background: radial-gradient(900px 520px at 92% -10%, #ffe9a8 0%, transparent 60%), radial-gradient(520px 380px at 0% 70%, #d6e8ff 0%, transparent 70%); }
+.hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; }
+.hero::before { width: 120px; height: 120px; background: var(--orange); opacity: .14; left: 46%; top: 8%; }
+.hero::after { width: 72px; height: 72px; background: var(--green); opacity: .16; left: 5%; bottom: 7%; }
+.hero .wrap { position: relative; z-index: 1; }
+h1 mark { background: var(--accent); border-radius: .14em; padding: .02em .14em .08em; }
+h1 .to { color: var(--blue); }
+.printer { border: 0; border-radius: 24px; box-shadow: 0 20px 50px rgba(60,40,0,.16); background-color: #fff;
+  background-image: linear-gradient(#e6eefb 1px, transparent 1px), linear-gradient(90deg, #e6eefb 1px, transparent 1px); }
+.readout { border-top: 1px solid #e6eefb; background: #fff; }
+.eyebrow { align-self: flex-start; background: #fff; padding: 7px 12px; border-radius: 999px; color: var(--fg); box-shadow: 0 1px 4px rgba(60,40,0,.08); }
+.eyebrow::before { border-radius: 50%; }
+#shop .eyebrow::before { background: var(--orange); }
+#bundles .eyebrow::before { background: var(--red); }
+#process .eyebrow::before { background: var(--blue); }
+#order .eyebrow::before { background: var(--green); }
+.perks { padding: 0 0 8px; margin-top: -10px; }
+.perk-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.perk { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 4px 16px rgba(60,40,0,.07); font-weight: 600; font-size: .9375rem; line-height: 1.25; }
+.perk i { font-style: normal; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 1.3rem; flex: none; }
+.perk:nth-child(1) i { background: var(--mint); } .perk:nth-child(2) i { background: var(--peach); }
+.perk:nth-child(3) i { background: var(--sky); } .perk:nth-child(4) i { background: var(--butter); }
+@media (max-width: 860px) { .perk-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.section { border-top: 0; }
+#shop { background: #fff; }
+#bundles { background: linear-gradient(180deg, #fff3c2, #ffe9a0); }
+#process { background: var(--sky); }
+#order { background: var(--bg); }
+#support { background: var(--mint); }
+.card { border: 0; border-radius: 20px; box-shadow: 0 6px 22px rgba(60,40,0,.09); transition: transform .2s, box-shadow .2s; }
+.card:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(60,40,0,.14); }
+.grid > .card:nth-child(4n+1) .card-media { background: var(--butter); }
+.grid > .card:nth-child(4n+2) .card-media { background: var(--sky); }
+.grid > .card:nth-child(4n+3) .card-media { background: var(--peach); }
+.grid > .card:nth-child(4n+4) .card-media { background: var(--mint); }
+.price { background: var(--butter); padding: 6px 10px; border-radius: 999px; font-weight: 700; color: var(--fg); }
+.stock-badge { border-radius: 999px !important; border: 0 !important; background: #fff !important; color: var(--green) !important; box-shadow: 0 2px 8px rgba(60,40,0,.12); }
+.stock-badge.out { color: var(--red) !important; }
+.steps { border-top: 0; gap: 18px; }
+.steps li, .steps li + li { background: #fff; border-radius: 20px; padding: 26px; border-left: 0; border-top: 0; box-shadow: 0 6px 22px rgba(60,40,0,.07); }
+.step-n { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 .95rem/1 var(--font-display); letter-spacing: 0; }
+.steps li:nth-child(1) .step-n { background: var(--orange); } .steps li:nth-child(2) .step-n { background: var(--blue); } .steps li:nth-child(3) .step-n { background: var(--green); }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -517,6 +580,15 @@ html.lock { overflow: hidden; }
           <span>PLA</span>
         </figcaption>
       </figure>
+    </div>
+  </section>
+
+  <section class="perks" aria-label="Why shop here">
+    <div class="wrap perk-row">
+      <div class="perk"><i>🚚</i><span>Free shipping on orders over $15</span></div>
+      <div class="perk"><i>🎨</i><span>9 colors to choose from</span></div>
+      <div class="perk"><i>✨</i><span>Custom prints or ready to ship</span></div>
+      <div class="perk"><i>💛</i><span>Printed with care by a small shop</span></div>
     </div>
   </section>
 
@@ -1015,8 +1087,9 @@ const form = $("#orderForm");
 /* ---------- Shop ---------- */
 function renderShop() {
   const grid = $("#productGrid");
-  CONFIG.products.forEach(p => {
-    let current = p.colors[0] || CONFIG.colors[0].id;
+  const vivid = ["orange", "blue", "yellow", "green", "red"];
+  CONFIG.products.forEach((p, idx) => {
+    let current = p.colors.includes(vivid[idx % vivid.length]) ? vivid[idx % vivid.length] : (p.colors[0] || CONFIG.colors[0].id);
     const card = el("article", "card");
     const media = el("div", "card-media");
     media.innerHTML = thumb(p.shape, by(CONFIG.colors, current).hex);
@@ -1062,9 +1135,9 @@ function renderShop() {
 function renderBundles() {
   const grid = $("#bundleGrid"); if (!grid) return;
   grid.replaceChildren();
-  (CONFIG.bundles || []).forEach(b0 => {
+  (CONFIG.bundles || []).forEach((b0, idx) => {
     const b = bundleProd(b0.id); if (!b) return;
-    let current = CONFIG.colors[0].id;
+    let current = ["blue", "orange", "green", "red"][idx % 4];
     const card = el("article", "card"), media = el("div", "card-media");
     media.innerHTML = thumb(b.shape, by(CONFIG.colors, current).hex);
     const body = el("div", "card-body"), top = el("div", "card-top");

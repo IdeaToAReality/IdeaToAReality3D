@@ -43,7 +43,13 @@
       "gray",
       "green",
       "olive"
-    ]
+    ],
+    "photos": [
+      "images/cone-1.jpg",
+      "images/cone-2.jpg",
+      "images/cone-3.jpg"
+    ],
+    "photoColor": "red"
   },
   {
     "id": "phone-stand",

@@ -564,7 +564,7 @@ h1 .to { color: var(--blue); }
 
 <div class="testbar" id="testBar" hidden>Test mode: every item costs $0.01 so you can try PayPal. PayPal can't process $0.00.</div>
 
-<div class="announce" id="announce">Holiday shipping: orders ship within 1 to 6 days of ordering.</div>
+<div class="announce" id="announce">Holiday delivery: orders arrive within 1 to 6 days of ordering.</div>
 <header class="site">
   <div class="wrap bar">
     <a class="brand" href="#top" aria-label="Idea to a Reality, home">
@@ -615,7 +615,7 @@ h1 .to { color: var(--blue); }
       <div class="perk"><i>🚚</i><span>Free shipping over $15</span></div>
       <div class="perk"><i>🏷️</i><span>10% off 4 picks right now</span></div>
       <div class="perk"><i>🎨</i><span>9 colors to choose from</span></div>
-      <div class="perk"><i>📦</i><span>Ships in 1 to 6 days</span></div>
+      <div class="perk"><i>📦</i><span>Arrives in 1 to 6 days</span></div>
     </div>
   </section>
 
@@ -981,7 +981,7 @@ const CONFIG = {
   freeShippingOver: 15, /* orders over this many dollars (after any coupon) ship free. Set to null to turn off. */
   deals: { percent: 10, ids: ["dragon", "phone-stand", "cup", "hook"] }, /* these products show this % off. Set ids to [] to end the sale. */
   categories: { c4: "fidget", cone: "fidget", gearshift: "fidget", "phone-stand": "desk", cup: "desk", cable: "desk", hook: "desk", dragon: "toys" },
-  shipTime: "1 to 6 days", /* shown on the site: how long after ordering an order ships */
+  shipTime: "1 to 6 days", /* shown on the site: how long after ordering an order arrives */
   bundleShipping: 3.49, /* shipping for any order that contains a bundle (the normal fee is CONFIG.shipping) */
   bundles: [ /* items = product ids. price = what the whole bundle costs. All pieces print in the one color the customer picks. */
     { id: "bundle-fidget", name: "Fidget Trio", price: 9.99, shape: "c4", items: ["c4", "cone", "gearshift"], blurb: "Three desk fidgets for restless hands." },
@@ -2170,7 +2170,7 @@ function renderCart() {
     clr.addEventListener("click", () => { Cart.lines = []; Cart.step = "cart"; saveCart(); renderCart(); });
     foot.append(clr);
   }
-  foot.append(el("p", "cart-note", "Holiday timing: your order ships within " + CONFIG.shipTime + " of ordering."));
+  foot.append(el("p", "cart-note", "Holiday timing: your order arrives within " + CONFIG.shipTime + " of ordering."));
 }
 function openCart() {
   Cart.step = "cart"; renderCart();
